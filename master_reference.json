@@ -1,0 +1,98 @@
+{
+    "config": {
+        "headless": false,
+        "parallel_browsers": 1,
+        "cleanup_days": 7,
+        "webhook_url": ""
+    },
+    "test_cases": [
+        {
+            "test_case_id": "TC-MASTER-01",
+            "test_case_name": "Master Reference Covering All Enterprise Actions",
+            "url": "https://example.com/login",
+            "screenshot": false,
+            "record_video": false,
+            "record_trace": false,
+            "dialog_handler": "accept",
+            "steps": [
+                {
+                    "step": 1,
+                    "action": "db_connect",
+                    "db_type": "mssql",
+                    "server": "YOUR_SERVER",
+                    "database": "YOUR_DB",
+                    "username": "{{ENV:DB_USER}}",
+                    "password": "{{ENV:DB_PASS}}"
+                },
+                {
+                    "step": 2,
+                    "action": "db_execute",
+                    "query": "UPDATE Tran_T_Lead_Details SET Status='Ready' WHERE BusinessKey='LEAD001'"
+                },
+                {
+                    "step": 3,
+                    "action": "db_select",
+                    "query": "SELECT TOP 1 BusinessKey, CustomerName FROM Tran_T_Lead_Details ORDER BY CreatedDate DESC",
+                    "save_to": {
+                        "BusinessKey": "lead_id",
+                        "CustomerName": "cust_name"
+                    }
+                },
+                {
+                    "step": 4,
+                    "action": "api_request",
+                    "method": "POST",
+                    "url": "https://api.example.com/v1/auth",
+                    "body": {
+                        "user": "admin"
+                    },
+                    "expected_status": 200,
+                    "save_to": {
+                        "data.token": "auth_token"
+                    }
+                },
+                {
+                    "step": 5,
+                    "action": "type",
+                    "target": "Username",
+                    "data_value": "{{RANDOM_EMAIL}}"
+                },
+                {
+                    "step": 6,
+                    "action": "select_date",
+                    "target": "Followup Date",
+                    "date_mode": "auto",
+                    "data_value": "{{TODAY+7}}"
+                },
+                {
+                    "step": 7,
+                    "action": "select_lookup",
+                    "target": "Customer Name",
+                    "data_value": "{{cust_name}}",
+                    "select_value": "{{cust_name}}",
+                    "lookup_wait_sec": 1.2
+                },
+                {
+                    "step": 8,
+                    "action": "table_action",
+                    "target": "#leads-table",
+                    "search_text": "{{lead_id}}",
+                    "row_action": "click_button",
+                    "button_target": "Edit"
+                },
+                {
+                    "step": 9,
+                    "action": "click",
+                    "target": "Submit",
+                    "retry": 2
+                },
+                {
+                    "step": 10,
+                    "action": "verify_text",
+                    "target": ".alert-success",
+                    "data_value": "Saved successfully"
+                }
+            ]
+        }
+    ]
+}
